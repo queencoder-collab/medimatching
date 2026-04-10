@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>메디매칭 — 교환학생 배정 시스템</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#f4f2ee; --surface:#fff; --navy:#1a2744; --teal:#2a7d6f;
+  --teal-light:#3aaa97; --accent:#e8533a; --text:#1a2744; --muted:#7a8099; --border:#ddd9d0;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+.page{display:none;min-height:100vh}
+.page.active{display:flex;flex-direction:column}
+
+/* LANDING */
+#page-landing{align-items:center;justify-content:center;background:var(--navy);position:relative;overflow:hidden}
+#page-landing::before{content:'';position:absolute;width:600px;height:600px;border-radius:50%;background:radial-gradient(circle,rgba(42,125,111,.3) 0%,transparent 70%);top:-150px;right:-150px}
+#page-landing::after{content:'';position:absolute;width:400px;height:400px;border-radius:50%;background:radial-gradient(circle,rgba(232,83,58,.2) 0%,transparent 70%);bottom:-100px;left:-100px}
+.landing-box{position:relative;z-index:1;text-align:center;animation:fadeUp .7s ease both}
+.landing-logo{font-family:'DM Serif Display',serif;font-size:3.2rem;color:#fff;letter-spacing:-1px;margin-bottom:6px}
+.landing-logo span{color:var(--teal-light)}
+.landing-sub{color:rgba(255,255,255,.5);font-size:.9rem;margin-bottom:52px;font-weight:300}
+.landing-cards{display:flex;gap:20px;justify-content:center;flex-wrap:wrap}
+.landing-card{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:36px 48px;cursor:pointer;transition:all .25s;color:#fff;width:220px}
+.landing-card:hover{background:rgba(255,255,255,.14);transform:translateY(-4px);border-color:rgba(255,255,255,.25)}
+.landing-card .icon{font-size:2.4rem;margin-bottom:14px}
+.landing-card h3{font-size:1.1rem;font-weight:700;margin-bottom:6px}
+.landing-card p{font-size:.8rem;color:rgba(255,255,255,.5);font-weight:300;line-height:1.5}
+
+/* LOGIN */
+#page-admin-login{align-items:center;justify-content:center}
+.login-box{background:var(--surface);border-radius:20px;padding:48px 52px;width:440px;box-shadow:0 8px 40px rgba(26,39,68,.08);animation:fadeUp .5s ease both}
+.back-btn{display:inline-flex;align-items:center;gap:6px;font-size:.8rem;color:var(--muted);cursor:pointer;margin-bottom:28px;background:none;border:none;font-family:inherit}
+.back-btn:hover{color:var(--navy)}
+.login-title{font-size:1.5rem;font-weight:700;margin-bottom:6px}
+.login-sub{font-size:.85rem;color:var(--muted);margin-bottom:28px}
+.admin-picker{display:flex;gap:10px;margin-bottom:24px}
+.admin-pick-btn{flex:1;padding:12px 8px;border-radius:10px;border:1.5px solid var(--border);background:var(--bg);font-family:inherit;font-size:.85rem;font-weight:500;cursor:pointer;color:var(--muted);transition:all .2s}
+.admin-pick-btn:hover{border-color:var(--teal);color:var(--teal)}
+.admin-pick-btn.selected{background:var(--navy);color:#fff;border-color:var(--navy)}
+label{display:block;font-size:.78rem;font-weight:500;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:.5px}
+input[type=text],input[type=password],input[type=number],textarea,select{width:100%;padding:12px 16px;border:1.5px solid var(--border);border-radius:10px;font-family:inherit;font-size:.95rem;background:var(--bg);color:var(--text);transition:border-color .2s;margin-bottom:20px}
+input:focus,textarea:focus,select:focus{outline:none;border-color:var(--teal)}
+textarea{resize:vertical;min-height:150px;line-height:1.8}
+select{cursor:pointer;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%237a8099' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;padding-right:36px}
+.error-msg{font-size:.82rem;color:var(--accent);margin-top:-14px;margin-bottom:16px;display:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 24px;border-radius:10px;font-family:inherit;font-size:.9rem;font-weight:700;cursor:pointer;border:none;transition:all .2s}
+.btn-primary{background:var(--navy);color:#fff;width:100%}
+.btn-primary:hover{background:var(--teal)}
+.btn-teal{background:var(--teal);color:#fff}
+.btn-teal:hover{background:var(--teal-light)}
+.btn-secondary{background:transparent;border:1.5px solid var(--border);color:var(--text);width:auto}
+.btn-secondary:hover{border-color:var(--teal);color:var(--teal)}
+.btn-danger{background:transparent;border:1.5px solid #ffd5cf;color:var(--accent);padding:6px 12px;font-size:.78rem}
+.btn-danger:hover{background:#fff5f3}
+.btn-sm{padding:7px 14px;font-size:.8rem;width:auto}
+
+/* ADMIN DASHBOARD */
+#page-admin{flex-direction:row}
+.sidebar{width:240px;min-width:240px;background:var(--navy);display:flex;flex-direction:column;padding:32px 0}
+.sidebar-logo{font-family:'DM Serif Display',serif;font-size:1.4rem;color:#fff;padding:0 28px;margin-bottom:6px}
+.sidebar-logo span{color:var(--teal-light)}
+.sidebar-who{font-size:.75rem;color:rgba(255,255,255,.4);padding:0 28px;margin-bottom:32px}
+.sidebar-menu{flex:1}
+.sidebar-item{display:flex;align-items:center;gap:12px;padding:13px 28px;color:rgba(255,255,255,.5);cursor:pointer;font-size:.88rem;font-weight:500;transition:all .2s;border-left:3px solid transparent}
+.sidebar-item:hover{color:#fff;background:rgba(255,255,255,.05)}
+.sidebar-item.active{color:#fff;background:rgba(58,170,151,.15);border-left-color:var(--teal-light)}
+.sidebar-footer{padding:16px 28px}
+.logout-btn{font-size:.8rem;color:rgba(255,255,255,.35);cursor:pointer;background:none;border:none;font-family:inherit;display:flex;align-items:center;gap:6px}
+.logout-btn:hover{color:rgba(255,255,255,.7)}
+.admin-content{flex:1;overflow-y:auto;padding:40px 48px;animation:fadeUp .4s ease both}
+.section-header{margin-bottom:32px}
+.section-title{font-size:1.6rem;font-weight:700;margin-bottom:4px}
+.section-desc{font-size:.88rem;color:var(--muted)}
+.card{background:var(--surface);border-radius:16px;padding:28px 32px;margin-bottom:24px;box-shadow:0 2px 16px rgba(26,39,68,.05)}
+.card-title{font-size:.88rem;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin-bottom:20px}
+.input-row{display:flex;gap:12px;align-items:flex-end}
+.input-row .field{flex:1}
+.input-row .field label{margin-bottom:6px}
+.input-row input,.input-row select{margin-bottom:0}
+table{width:100%;border-collapse:collapse;font-size:.88rem}
+thead th{text-align:left;padding:10px 16px;background:var(--bg);font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);border-radius:6px}
+tbody tr{border-bottom:1px solid var(--bg);transition:background .15s}
+tbody tr:hover{background:#fafaf8}
+tbody td{padding:13px 16px;vertical-align:middle}
+.badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:.75rem;font-weight:700}
+.badge-teal{background:#e6f4f1;color:var(--teal)}
+.badge-navy{background:#eaedf5;color:var(--navy)}
+.badge-orange{background:#fff0ec;color:var(--accent)}
+.badge-green{background:#e6f4f1;color:#1e7a4e}
+.empty-state{text-align:center;padding:40px;color:var(--muted);font-size:.88rem}
+.empty-state .icon{font-size:2rem;margin-bottom:8px}
+.admin-tab-content{display:none}
+.admin-tab-content.active{display:block}
+
+/* SCORE ITEMS */
+.score-item-row{display:flex;gap:10px;align-items:center;margin-bottom:10px;animation:fadeUp .2s ease both}
+.score-item-row input{margin-bottom:0}
+.remove-score-btn{background:none;border:none;color:var(--muted);cursor:pointer;font-size:1.1rem;padding:4px 8px;border-radius:6px;transition:all .15s;flex-shrink:0}
+.remove-score-btn:hover{background:#fff0ee;color:var(--accent)}
+
+/* REVIEW CARDS */
+.review-card{background:var(--surface);border-radius:16px;padding:28px 32px;margin-bottom:16px;box-shadow:0 2px 16px rgba(26,39,68,.05);border-left:4px solid var(--border);transition:border-color .2s}
+.review-card.scored{border-left-color:var(--teal)}
+.review-card-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:16px;gap:16px}
+.review-name{font-size:1.1rem;font-weight:700;margin-bottom:4px}
+.review-meta{font-size:.82rem;color:var(--muted)}
+.motivation-box{background:var(--bg);border-radius:10px;padding:16px 20px;font-size:.88rem;line-height:1.8;color:var(--text);margin-bottom:20px;white-space:pre-wrap}
+.score-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.score-row label{margin:0;white-space:nowrap;font-size:.82rem}
+.score-row input{margin-bottom:0;width:100px}
+.scores-chips{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.chip{display:flex;align-items:center;gap:6px;background:var(--bg);border-radius:8px;padding:6px 12px;font-size:.8rem}
+.chip .who{color:var(--muted)}
+.chip .val{font-weight:700;color:var(--navy)}
+.chip .val.mine{color:var(--teal)}
+
+/* APPLICANT PAGE */
+#page-applicant{background:var(--bg);padding:60px 24px}
+.app-wrap{width:100%;max-width:680px;margin:0 auto;animation:fadeUp .5s ease both}
+.app-header{display:flex;align-items:center;gap:16px;margin-bottom:40px}
+.app-logo{font-family:'DM Serif Display',serif;font-size:1.8rem;color:var(--navy)}
+.app-logo span{color:var(--teal)}
+.app-badge{background:#e6f4f1;color:var(--teal);font-size:.75rem;font-weight:700;padding:4px 12px;border-radius:20px}
+.info-banner{background:var(--navy);color:rgba(255,255,255,.7);border-radius:12px;padding:16px 24px;font-size:.85rem;margin-bottom:24px;line-height:1.6}
+.info-banner strong{color:#fff}
+.submitted-banner{background:#e6f4f1;border:1.5px solid #b3ddd7;color:var(--teal);border-radius:12px;padding:20px 24px;font-size:.92rem;line-height:1.6;margin-bottom:24px}
+.char-count{font-size:.78rem;color:var(--muted);text-align:right;margin-top:-16px;margin-bottom:16px}
+
+@keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:700px){
+  #page-admin{flex-direction:column}
+  .sidebar{width:100%;min-width:unset;flex-direction:row;padding:12px;gap:4px;overflow-x:auto}
+  .sidebar-logo,.sidebar-who,.sidebar-footer{display:none}
+  .sidebar-item{padding:10px 12px;border-left:none;border-bottom:3px solid transparent;white-space:nowrap;font-size:.78rem}
+  .sidebar-item.active{border-bottom-color:var(--teal-light)}
+  .admin-content{padding:24px 16px}
+  .login-box{width:95%;padding:32px 20px}
+  .input-row{flex-direction:column}
+}
+</style>
+</head>
+<body>
+
+<!-- LANDING -->
+<div class="page active" id="page-landing">
+  <div class="landing-box">
+    <div class="landing-logo">Medi<span>Match</span></div>
+    <div class="landing-sub">의대 교환학생 배정 시스템</div>
+    <div class="landing-cards">
+      <div class="landing-card" onclick="showAdminLogin()">
+        <div class="icon">🔐</div>
+        <h3>관리자</h3>
+        <p>국가·TO 설정, 지원자 관리<br>지원서 열람 및 채점</p>
+      </div>
+      <div class="landing-card" onclick="showApplicantPage()">
+        <div class="icon">🌏</div>
+        <h3>지원자</h3>
+        <p>지원서 작성 및 제출</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ADMIN LOGIN -->
+<div class="page" id="page-admin-login">
+  <div class="login-box">
+    <button class="back-btn" onclick="showPage('page-landing')">← 처음으로</button>
+    <div class="login-title">관리자 로그인</div>
+    <div class="login-sub">계정을 선택하고 비밀번호를 입력해주세요.</div>
+    <label>계정 선택</label>
+    <div class="admin-picker">
+      <button class="admin-pick-btn" onclick="selectAdmin(1,this)">관리자 1</button>
+      <button class="admin-pick-btn" onclick="selectAdmin(2,this)">관리자 2</button>
+      <button class="admin-pick-btn" onclick="selectAdmin(3,this)">관리자 3</button>
+    </div>
+    <label for="pw-input">비밀번호</label>
+    <input type="password" id="pw-input" placeholder="비밀번호 입력" onkeydown="if(event.key==='Enter')adminLogin()">
+    <div class="error-msg" id="pw-error">❌ 비밀번호가 틀렸습니다.</div>
+    <button class="btn btn-primary" onclick="adminLogin()">입장하기</button>
+  </div>
+</div>
+
+<!-- ADMIN DASHBOARD -->
+<div class="page" id="page-admin">
+  <div class="sidebar">
+    <div class="sidebar-logo">Medi<span>Match</span></div>
+    <div class="sidebar-who" id="sidebar-who"></div>
+    <div class="sidebar-menu">
+      <div class="sidebar-item active" onclick="switchTab('tab-countries',this)">🗺️ 국가 · TO 관리</div>
+      <div class="sidebar-item" onclick="switchTab('tab-applicants',this)">👤 지원자 데이터</div>
+      <div class="sidebar-item" onclick="switchTab('tab-review',this)">📋 지원서 열람 · 채점</div>
+      <div class="sidebar-item" onclick="switchTab('tab-matching',this)">🎯 배정 실행</div>
+      <div class="sidebar-item" onclick="switchTab('tab-ranking',this)">🏆 최종 순위</div>
+    </div>
+    <div class="sidebar-footer">
+      <button class="logout-btn" onclick="adminLogout()">← 로그아웃</button>
+    </div>
+  </div>
+  <div class="admin-content">
+
+    <!-- TAB 1: 국가 -->
+    <div class="admin-tab-content active" id="tab-countries">
+      <div class="section-header">
+        <div class="section-title">🗺️ 배정 국가 · TO 관리</div>
+        <div class="section-desc">파견 가능 국가와 국가별 인원(TO)을 설정합니다.</div>
+      </div>
+      <div class="card">
+        <div class="card-title">국가 추가</div>
+        <div class="input-row">
+          <div class="field"><label>국가명</label><input type="text" id="country-name" placeholder="예: 미국, 독일, 일본" style="margin-bottom:0" onkeydown="if(event.key==='Enter')addCountry()"></div>
+          <div class="field" style="max-width:130px"><label>TO (인원)</label><input type="number" id="country-to" placeholder="3" min="1" style="margin-bottom:0" onkeydown="if(event.key==='Enter')addCountry()"></div>
+          <button class="btn btn-primary" style="width:auto;white-space:nowrap;margin-bottom:0" onclick="addCountry()">+ 추가</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">등록된 국가 목록</div>
+        <div id="countries-table-wrap"><div class="empty-state"><div class="icon">🌐</div>아직 등록된 국가가 없어요.</div></div>
+      </div>
+    </div>
+
+    <!-- TAB 2: 지원자 데이터 -->
+    <div class="admin-tab-content" id="tab-applicants">
+      <div class="section-header">
+        <div class="section-title">👤 지원자 데이터 입력</div>
+        <div class="section-desc">지원자 기본정보와 항목별 점수를 입력합니다. (학점, 어학성적 등)</div>
+      </div>
+      <div class="card">
+        <div class="card-title">지원자 추가</div>
+        <div class="input-row" style="margin-bottom:20px">
+          <div class="field"><label>지원자 이름</label><input type="text" id="app-name" placeholder="홍길동" style="margin-bottom:0"></div>
+          <div class="field"><label>학교</label>
+            <select id="app-school" style="margin-bottom:0">
+              <option value="">-- 학교 선택 --</option>
+              <option>가천대학교</option><option>가톨릭대학교</option><option>강원대학교</option><option>건국대학교</option><option>건양대학교</option><option>경북대학교</option><option>경상국립대학교</option><option>경희대학교</option><option>계명대학교</option><option>고려대학교</option><option>고신대학교</option><option>단국대학교</option><option>대구가톨릭대학교</option><option>동국대학교</option><option>동아대학교</option><option>부산대학교</option><option>서울대학교</option><option>성균관대학교</option><option>순천향대학교</option><option>아주대학교</option><option>연세대학교</option><option>연세대학교(미래캠퍼스)</option><option>영남대학교</option><option>울산대학교</option><option>원광대학교</option><option>을지대학교</option><option>이화여자대학교</option><option>인제대학교</option><option>인하대학교</option><option>전남대학교</option><option>전북대학교</option><option>제주대학교</option><option>조선대학교</option><option>중앙대학교</option><option>차의과학대학교</option><option>충남대학교</option><option>충북대학교</option><option>한림대학교</option><option>한양대학교</option>
+            </select>
+          </div>
+        </div>
+        <div style="margin-bottom:12px">
+          <label style="margin-bottom:10px;display:block">점수 항목</label>
+          <div id="score-items"></div>
+          <button class="btn btn-secondary btn-sm" style="margin-top:10px" onclick="addScoreItem()">+ 항목 추가</button>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;background:var(--bg);border-radius:10px;padding:14px 20px;margin:16px 0 20px">
+          <span style="font-size:.85rem;color:var(--muted);font-weight:500">항목 합계</span>
+          <span id="score-total" style="font-size:1.4rem;font-weight:700;color:var(--teal)">0점</span>
+        </div>
+        <button class="btn btn-primary" onclick="addApplicant()">지원자 등록</button>
+      </div>
+      <div class="card">
+        <div class="card-title">등록된 지원자 목록</div>
+        <div id="applicants-table-wrap"><div class="empty-state"><div class="icon">👥</div>아직 등록된 지원자가 없어요.</div></div>
+      </div>
+    </div>
+
+    <!-- TAB 3: 지원서 열람 & 채점 -->
+    <div class="admin-tab-content" id="tab-review">
+      <div class="section-header">
+        <div class="section-title">📋 지원서 열람 · 채점</div>
+        <div class="section-desc">제출된 지원서를 읽고 점수를 입력하세요. 본인 점수만 수정 가능합니다.</div>
+      </div>
+      <div id="review-list"><div class="empty-state"><div class="icon">📄</div>제출된 지원서가 없어요.</div></div>
+    </div>
+
+    <!-- TAB 4: 배정 실행 -->
+    <div class="admin-tab-content" id="tab-matching">
+      <div class="section-header">
+        <div class="section-title">🎯 배정 실행</div>
+        <div class="section-desc">최종 점수 높은 순으로 1→2→3→4지망 순서로 자동 배정합니다.</div>
+      </div>
+      <div class="card">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px;margin-bottom:20px">
+          <div>
+            <div style="font-weight:700;margin-bottom:4px">배정 알고리즘 실행</div>
+            <div style="font-size:.85rem;color:var(--muted)">실행할 때마다 기존 배정 결과가 초기화되고 다시 계산됩니다.</div>
+          </div>
+          <button class="btn btn-teal" onclick="runMatching()" style="width:auto;white-space:nowrap">▶ 배정 실행</button>
+        </div>
+        <div id="matching-result"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">지망 현황</div>
+        <div id="choices-overview"></div>
+      </div>
+    </div>
+
+    <!-- TAB 5: 최종 순위 -->
+    <div class="admin-tab-content" id="tab-ranking">
+      <div class="section-header">
+        <div class="section-title">🏆 최종 순위</div>
+        <div class="section-desc">항목 점수 + 관리자 3인 채점 합산 기준입니다.</div>
+      </div>
+      <div class="card">
+        <div id="ranking-table-wrap"><div class="empty-state"><div class="icon">🏅</div>아직 집계된 데이터가 없어요.</div></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- APPLICANT PAGE -->
+<div class="page" id="page-applicant">
+  <div class="app-wrap">
+    <div class="app-header">
+      <div class="app-logo">Medi<span>Match</span></div>
+      <span class="app-badge">지원자 페이지</span>
+    </div>
+
+    <!-- 제출 전 폼 -->
+    <div id="app-form-section">
+      <div class="info-banner">
+        <strong>안내</strong> — 지원 동기를 작성하고 제출해주세요.<br>
+        제출 후에는 수정이 불가능합니다. 임시저장 후 나중에 제출해도 됩니다.
+      </div>
+      <div class="card">
+        <div class="card-title">지원자 정보</div>
+        <label>이름</label>
+        <input type="text" id="app-form-name" placeholder="홍길동">
+        <label>학교</label>
+        <select id="app-form-school">
+          <option value="">-- 학교 선택 --</option>
+          <option>가천대학교</option><option>가톨릭대학교</option><option>강원대학교</option><option>건국대학교</option><option>건양대학교</option><option>경북대학교</option><option>경상국립대학교</option><option>경희대학교</option><option>계명대학교</option><option>고려대학교</option><option>고신대학교</option><option>단국대학교</option><option>대구가톨릭대학교</option><option>동국대학교</option><option>동아대학교</option><option>부산대학교</option><option>서울대학교</option><option>성균관대학교</option><option>순천향대학교</option><option>아주대학교</option><option>연세대학교</option><option>연세대학교(미래캠퍼스)</option><option>영남대학교</option><option>울산대학교</option><option>원광대학교</option><option>을지대학교</option><option>이화여자대학교</option><option>인제대학교</option><option>인하대학교</option><option>전남대학교</option><option>전북대학교</option><option>제주대학교</option><option>조선대학교</option><option>중앙대학교</option><option>차의과학대학교</option><option>충남대학교</option><option>충북대학교</option><option>한림대학교</option><option>한양대학교</option>
+        </select>
+        <label>지원 동기</label>
+        <textarea id="app-form-motivation" placeholder="지원 동기를 자유롭게 작성해주세요. (최대 1000자)" maxlength="1000" oninput="updateCharCount()"></textarea>
+        <div class="char-count"><span id="char-count">0</span> / 1000자</div>
+
+        <label>희망 국가 지망 순위</label>
+        <div style="font-size:.8rem;color:var(--muted);margin-top:-14px;margin-bottom:14px">관리자가 등록한 파견 가능 국가 중에서 선택하세요. 중복 선택은 불가합니다.</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px">
+          <div>
+            <label style="color:var(--teal)">1지망</label>
+            <select id="choice-1" onchange="syncChoiceOptions()" style="margin-bottom:0"></select>
+          </div>
+          <div>
+            <label>2지망</label>
+            <select id="choice-2" onchange="syncChoiceOptions()" style="margin-bottom:0"></select>
+          </div>
+          <div>
+            <label>3지망</label>
+            <select id="choice-3" onchange="syncChoiceOptions()" style="margin-bottom:0"></select>
+          </div>
+          <div>
+            <label>4지망</label>
+            <select id="choice-4" onchange="syncChoiceOptions()" style="margin-bottom:0"></select>
+          </div>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+          <button class="btn btn-secondary" onclick="loadDraft()" style="flex:1;font-size:.82rem">📂 임시저장 불러오기</button>
+          <button class="btn btn-secondary" onclick="saveDraft()" style="flex:1;font-size:.82rem">💾 임시저장</button>
+        </div>
+        <button class="btn btn-teal" onclick="submitApplication()" style="width:100%">제출하기 →</button>
+        <div id="draft-msg" style="display:none;font-size:.8rem;color:var(--teal);margin-top:10px;text-align:center">✅ 임시저장 완료</div>
+      </div>
+      <button class="btn btn-secondary" style="margin-top:8px" onclick="showPage('page-landing')">← 처음으로</button>
+    </div>
+
+    <!-- 제출 완료 -->
+    <div id="app-submitted-section" style="display:none">
+      <div class="submitted-banner">
+        ✅ <strong>제출이 완료되었습니다.</strong><br>
+        지원서가 성공적으로 접수되었습니다. 결과는 추후 안내드릴 예정입니다.
+      </div>
+      <div class="card">
+        <div class="card-title">제출 내용 확인</div>
+        <div id="submitted-preview"></div>
+      </div>
+      <button class="btn btn-secondary" style="margin-top:16px" onclick="showPage('page-landing')">← 처음으로</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══ 설정: 비밀번호는 여기서 변경하세요 ══
+const ADMINS = {
+  1:{ name:'관리자 1', pw:'admin1111' },
+  2:{ name:'관리자 2', pw:'admin2222' },
+  3:{ name:'관리자 3', pw:'admin3333' },
+};
+
+let currentAdmin = null;
+let selectedAdminNum = null;
+let countries  = JSON.parse(localStorage.getItem('mm_countries')  || '[]');
+let applicants = JSON.parse(localStorage.getItem('mm_applicants') || '[]');
+
+function save(){
+  localStorage.setItem('mm_countries',  JSON.stringify(countries));
+  localStorage.setItem('mm_applicants', JSON.stringify(applicants));
+}
+
+// ── 페이지 ──
+function showPage(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+function showAdminLogin(){
+  selectedAdminNum=null;
+  document.querySelectorAll('.admin-pick-btn').forEach(b=>b.classList.remove('selected'));
+  document.getElementById('pw-input').value='';
+  document.getElementById('pw-error').style.display='none';
+  showPage('page-admin-login');
+}
+function selectAdmin(num,btn){
+  selectedAdminNum=num;
+  document.querySelectorAll('.admin-pick-btn').forEach(b=>b.classList.remove('selected'));
+  btn.classList.add('selected');
+  document.getElementById('pw-input').focus();
+}
+// ── 중복 레코드 자동 병합 (이름 기준) ──
+function deduplicateApplicants(){
+  const map={};
+  applicants.forEach(a=>{
+    const k=a.name;
+    if(!map[k]){
+      map[k]={...a, adminScores:{1:null,2:null,3:null,...(a.adminScores||{})}};
+    } else {
+      // itemTotal: 0이 아닌 값 사용, 혹은 합산 방지를 위해 큰 값 사용
+      if(a.itemTotal > map[k].itemTotal) map[k].itemTotal=a.itemTotal;
+      if(a.scoreItems?.length) map[k].scoreItems=a.scoreItems;
+      if(a.motivation) map[k].motivation=a.motivation;
+      if(a.submitted) map[k].submitted=true;
+      if(a.school && !map[k].school) map[k].school=a.school;
+      [1,2,3].forEach(n=>{
+        if(a.adminScores?.[n]!=null) map[k].adminScores[n]=a.adminScores[n];
+      });
+    }
+  });
+  const deduped=Object.values(map);
+  if(deduped.length < applicants.length){
+    applicants=deduped;
+    save();
+  }
+}
+
+function adminLogin(){
+  if(!selectedAdminNum) return alert('관리자 계정을 선택해주세요.');
+  const pw=document.getElementById('pw-input').value;
+  if(pw===ADMINS[selectedAdminNum].pw){
+    currentAdmin=selectedAdminNum;
+    deduplicateApplicants(); // 중복 레코드 자동 정리
+    document.getElementById('sidebar-who').textContent=ADMINS[currentAdmin].name+' 로그인 중';
+    renderCountriesTable(); renderApplicantsTable(); renderScoreItems();
+    switchTab('tab-countries', document.querySelector('.sidebar-item'));
+    showPage('page-admin');
+  } else {
+    document.getElementById('pw-error').style.display='block';
+    document.getElementById('pw-input').value='';
+    document.getElementById('pw-input').focus();
+  }
+}
+function adminLogout(){ currentAdmin=null; showPage('page-landing'); }
+function switchTab(tabId,el){
+  document.querySelectorAll('.admin-tab-content').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.sidebar-item').forEach(i=>i.classList.remove('active'));
+  document.getElementById(tabId).classList.add('active');
+  el.classList.add('active');
+  if(tabId==='tab-review')   renderReviewList();
+  if(tabId==='tab-ranking')  renderRanking();
+  if(tabId==='tab-matching') renderMatchingTab();
+  if(tabId==='tab-applicants') renderScoreItems();
+}
+
+// ── 국가 ──
+function addCountry(){
+  const nameEl = document.getElementById('country-name');
+  const toEl   = document.getElementById('country-to');
+  if(!nameEl || !toEl){ alert('입력창을 찾을 수 없어요. 페이지를 새로고침해주세요.'); return; }
+  const name = nameEl.value.trim();
+  const to   = parseInt(toEl.value);
+  if(!name)      { alert('국가명을 입력해주세요.'); nameEl.focus(); return; }
+  if(!to || to<1){ alert('TO(인원)를 1 이상 입력해주세요.'); toEl.focus(); return; }
+  if(countries.find(c=>c.name===name)){ alert(`'${name}'은 이미 등록되어 있어요.`); return; }
+  countries.push({ id: Date.now(), name, to });
+  save();
+  nameEl.value = '';
+  toEl.value   = '';
+  nameEl.focus();
+  renderCountriesTable();
+}
+function deleteCountry(id){
+  if(!confirm('이 국가를 삭제할까요?')) return;
+  countries = countries.filter(c => c.id !== id);
+  save();
+  renderCountriesTable();
+}
+function renderCountriesTable(){
+  const w = document.getElementById('countries-table-wrap');
+  if(!w) return;
+  if(!countries.length){
+    w.innerHTML = '<div class="empty-state"><div class="icon">🌐</div>아직 등록된 국가가 없어요.</div>';
+    return;
+  }
+  w.innerHTML = `
+    <table>
+      <thead><tr><th>#</th><th>국가명</th><th>TO (모집인원)</th><th></th></tr></thead>
+      <tbody>
+        ${countries.map((c,i) => `
+          <tr>
+            <td><span class="badge badge-navy">${i+1}</span></td>
+            <td><strong>${c.name}</strong></td>
+            <td><span class="badge badge-teal">${c.to}명</span></td>
+            <td><button class="btn btn-danger" onclick="deleteCountry(${c.id})">삭제</button></td>
+          </tr>`).join('')}
+      </tbody>
+    </table>`;
+}
+
+// ── 지원자 데이터 ──
+let scoreItems=[{label:'',value:''}];
+function renderScoreItems(){
+  const w=document.getElementById('score-items'); if(!w) return;
+  w.innerHTML=scoreItems.map((item,i)=>`
+    <div class="score-item-row">
+      <input type="text" placeholder="항목명 (예: 학점)" value="${item.label}" style="flex:2;margin-bottom:0"
+        oninput="scoreItems[${i}].label=this.value">
+      <input type="number" placeholder="점수" value="${item.value}" step="0.1" style="flex:1;max-width:110px;margin-bottom:0"
+        oninput="scoreItems[${i}].value=this.value;updateTotal()">
+      <button class="remove-score-btn" onclick="removeScoreItem(${i})">✕</button>
+    </div>`).join('');
+  updateTotal();
+}
+function addScoreItem(){
+  scoreItems.push({label:'',value:''});
+  renderScoreItems();
+  document.querySelectorAll('.score-item-row input')[scoreItems.length*2-2]?.focus();
+}
+function removeScoreItem(i){
+  if(scoreItems.length===1) return alert('최소 1개 필요합니다.');
+  scoreItems.splice(i,1); renderScoreItems();
+}
+function updateTotal(){
+  const total=scoreItems.reduce((s,x)=>s+(parseFloat(x.value)||0),0);
+  const el=document.getElementById('score-total');
+  if(el) el.textContent=(Math.round(total*100)/100)+'점';
+}
+function addApplicant(){
+  const name=document.getElementById('app-name').value.trim();
+  const school=document.getElementById('app-school').value;
+  if(!name) return alert('이름을 입력해주세요.');
+  if(!school) return alert('학교를 선택해주세요.');
+  const rows=document.querySelectorAll('.score-item-row');
+  const scores=[];
+  rows.forEach((row,i)=>{
+    const inp=row.querySelectorAll('input');
+    scores.push({label:inp[0].value.trim()||`항목${i+1}`,value:parseFloat(inp[1].value)||0});
+  });
+  const itemTotal=Math.round(scores.reduce((s,x)=>s+x.value,0)*100)/100;
+  applicants.push({id:Date.now(),name,school,scoreItems:scores,itemTotal,motivation:'',submitted:false,adminScores:{1:null,2:null,3:null}});
+  save();
+  document.getElementById('app-name').value='';
+  document.getElementById('app-school').value='';
+  scoreItems=[{label:'',value:''}];
+  renderScoreItems(); renderApplicantsTable();
+}
+function deleteApplicant(id){
+  if(!confirm('삭제할까요?')) return;
+  applicants=applicants.filter(a=>a.id!==id); save(); renderApplicantsTable();
+}
+function renderApplicantsTable(){
+  const w=document.getElementById('applicants-table-wrap');
+  if(!applicants.length){w.innerHTML='<div class="empty-state"><div class="icon">👥</div>아직 없어요.</div>';return}
+  const sorted=[...applicants].sort((a,b)=>b.itemTotal-a.itemTotal);
+  const labels=[...new Set(sorted.flatMap(a=>(a.scoreItems||[]).map(s=>s.label)))];
+  w.innerHTML=`<div style="overflow-x:auto"><table>
+    <thead><tr><th>순위</th><th>이름</th><th>학교</th>${labels.map(l=>`<th>${l}</th>`).join('')}<th>합계</th><th>제출</th><th></th></tr></thead>
+    <tbody>${sorted.map((a,i)=>{
+      const sm={}; (a.scoreItems||[]).forEach(s=>sm[s.label]=s.value);
+      return `<tr>
+        <td><span class="badge badge-navy">${i+1}위</span></td>
+        <td><strong>${a.name}</strong></td>
+        <td style="font-size:.82rem;color:var(--muted)">${a.school||'-'}</td>
+        ${labels.map(l=>`<td>${sm[l]!=null?sm[l]:'-'}</td>`).join('')}
+        <td><span class="badge badge-teal">${a.itemTotal}점</span></td>
+        <td>${a.submitted?'<span class="badge badge-green">제출완료</span>':'<span class="badge" style="background:#f5f5f0;color:var(--muted)">미제출</span>'}</td>
+        <td><button class="btn btn-danger" onclick="deleteApplicant(${a.id})">삭제</button></td>
+      </tr>`;
+    }).join('')}</tbody></table></div>`;
+}
+
+// ── 채점 ──
+function renderReviewList(){
+  const w=document.getElementById('review-list');
+  const submitted=applicants.filter(a=>a.submitted);
+  if(!submitted.length){w.innerHTML='<div class="empty-state"><div class="icon">📄</div>제출된 지원서가 없어요.</div>';return}
+  w.innerHTML=submitted.map(a=>{
+    const myScore = a.adminScores?.[String(currentAdmin)] ?? a.adminScores?.[currentAdmin];
+    const scored  = myScore!==null && myScore!==undefined;
+    return `<div class="review-card ${scored?'scored':''}" id="rc-${a.id}">
+      <div class="review-card-header">
+        <div>
+          <div class="review-name">${a.name}</div>
+          <div class="review-meta">${a.school} &nbsp;·&nbsp; 항목점수 ${a.itemTotal}점</div>
+        </div>
+        ${scored?`<span class="badge badge-teal" style="font-size:.85rem">내 채점: ${myScore}점</span>`
+                :`<span class="badge badge-orange">미채점</span>`}
+      </div>
+      <div style="font-size:.78rem;color:var(--muted);margin-bottom:8px;font-weight:600;text-transform:uppercase;letter-spacing:.4px">지원 동기</div>
+      <div class="motivation-box">${a.motivation||'(내용 없음)'}</div>
+      <div class="score-row">
+        <label>내 점수 입력 (0~100)</label>
+        <input type="number" id="js-${a.id}" value="${scored?myScore:''}" placeholder="예: 85" min="0" max="100" step="0.5" style="margin-bottom:0;width:110px">
+        <button class="btn btn-teal btn-sm" onclick="saveScore(${a.id})">저장</button>
+      </div>
+      <div class="scores-chips">
+        ${[1,2,3].map(n=>`<div class="chip">
+          <span class="who">관리자${n}${n===currentAdmin?' (나)':''}</span>
+          <span class="val${n===currentAdmin?' mine':''}">${(a.adminScores?.[String(n)]??a.adminScores?.[n])!=null?(a.adminScores[String(n)]??a.adminScores[n])+'점':'미채점'}</span>
+        </div>`).join('')}
+      </div>
+    </div>`;
+  }).join('');
+}
+function saveScore(id){
+  const val=parseFloat(document.getElementById(`js-${id}`).value);
+  if(isNaN(val)) return alert('점수를 입력해주세요.');
+  if(val<0||val>100) return alert('0~100 사이로 입력해주세요.');
+  const a=applicants.find(x=>x.id===id); if(!a) return;
+  if(!a.adminScores) a.adminScores={};
+  a.adminScores[String(currentAdmin)]=val;  // 항상 문자열 키로 저장
+  save(); renderReviewList();
+}
+
+// ── 배정 알고리즘 ──
+function getFinalScore(a){
+  const s1=Number(a.adminScores?.['1']||a.adminScores?.[1]||0);
+  const s2=Number(a.adminScores?.['2']||a.adminScores?.[2]||0);
+  const s3=Number(a.adminScores?.['3']||a.adminScores?.[3]||0);
+  return Math.round(((a.itemTotal||0)+s1+s2+s3)*100)/100;
+}
+
+function runMatching(){
+  if(!countries.length) return alert('먼저 국가를 등록해주세요.');
+  if(!applicants.length) return alert('등록된 지원자가 없어요.');
+  if(!confirm('배정을 실행할까요? 기존 배정 결과가 초기화됩니다.')) return;
+
+  // 지원자 배정 초기화
+  applicants.forEach(a=>{ a.assignedCountry=null; a.assignedRound=null; });
+
+  // 최종점수 내림차순 정렬
+  const sorted=[...applicants].sort((a,b)=>getFinalScore(b)-getFinalScore(a));
+
+  // 국가별 남은 TO
+  const cap={};
+  countries.forEach(c=>{ cap[c.name]=c.to; });
+
+  // 그리디 배정: 점수 높은 순으로 1→4지망 순서로 시도
+  sorted.forEach(app=>{
+    const orig=applicants.find(x=>x.id===app.id);
+    const choices=(app.choices||[]).filter(c=>c);
+    for(let i=0;i<choices.length;i++){
+      const c=choices[i];
+      if(cap[c]>0){
+        orig.assignedCountry=c;
+        orig.assignedRound=i+1; // 몇 지망으로 배정됐는지
+        cap[c]--;
+        break;
+      }
+    }
+    if(!orig.assignedCountry) orig.assignedCountry='미배정';
+  });
+
+  save();
+  renderMatchingTab();
+  alert('✅ 배정이 완료되었습니다! "배정 실행" 탭에서 결과를 확인하세요.');
+}
+
+function renderMatchingTab(){
+  const r=document.getElementById('matching-result');
+  const o=document.getElementById('choices-overview');
+
+  const hasResult=applicants.some(a=>a.assignedCountry);
+
+  if(hasResult){
+    const sorted=[...applicants].sort((a,b)=>getFinalScore(b)-getFinalScore(a));
+    const roundColor=['','#2a7d6f','#3aaa97','#e8a03a','#e8533a'];
+    r.innerHTML=`
+      <div style="font-weight:700;margin-bottom:14px">배정 결과</div>
+      <div style="overflow-x:auto"><table>
+        <thead><tr><th>순위</th><th>이름</th><th>점수</th><th>1지망</th><th>2지망</th><th>3지망</th><th>4지망</th><th>배정 국가</th></tr></thead>
+        <tbody>${sorted.map((a,i)=>{
+          const choices=a.choices||[];
+          const color=a.assignedCountry==='미배정'?'#aaa':roundColor[a.assignedRound]||'#aaa';
+          return`<tr>
+            <td><span class="badge badge-navy">${i+1}위</span></td>
+            <td><strong>${a.name}</strong></td>
+            <td>${getFinalScore(a)}점</td>
+            ${[0,1,2,3].map(i=>`<td style="font-size:.82rem;color:var(--muted)">${choices[i]||'-'}</td>`).join('')}
+            <td><span class="badge" style="background:${color}22;color:${color};font-size:.85rem">
+              ${a.assignedCountry||'미배정'}${a.assignedRound?' ('+a.assignedRound+'지망)':''}
+            </span></td>
+          </tr>`;
+        }).join('')}
+        </tbody></table></div>`;
+  } else {
+    r.innerHTML='<div style="color:var(--muted);font-size:.88rem;padding:8px 0">아직 배정을 실행하지 않았어요. 위 버튼을 눌러주세요.</div>';
+  }
+
+  // 지망 현황
+  if(!applicants.length){
+    o.innerHTML='<div class="empty-state"><div class="icon">📋</div>등록된 지원자가 없어요.</div>';
+  } else {
+    o.innerHTML=`<div style="overflow-x:auto"><table>
+      <thead><tr><th>이름</th><th>1지망</th><th>2지망</th><th>3지망</th><th>4지망</th></tr></thead>
+      <tbody>${applicants.map(a=>{
+        const ch=a.choices||[];
+        return`<tr>
+          <td><strong>${a.name}</strong></td>
+          ${[0,1,2,3].map(i=>`<td style="font-size:.85rem">${ch[i]||'<span style="color:var(--muted)">-</span>'}</td>`).join('')}
+        </tr>`;
+      }).join('')}
+      </tbody></table></div>`;
+  }
+}
+
+// ── 순위 ──
+// adminScores는 localStorage 거치면 키가 항상 문자열("1","2","3")이 됨 → 통일
+function getAS(adminScores, n){ return adminScores?.[String(n)] ?? null; }
+
+function renderRanking(){
+  const w=document.getElementById('ranking-table-wrap');
+  if(!applicants.length){w.innerHTML='<div class="empty-state"><div class="icon">🏅</div>집계 데이터가 없어요.</div>';return}
+
+  // 이름 기준 동일인 병합
+  const merged={};
+  applicants.forEach(a=>{
+    const key=a.name;
+    if(!merged[key]){
+      merged[key]={
+        name:a.name, school:a.school||'',
+        itemTotal:a.itemTotal||0,
+        adminScores:{'1':null,'2':null,'3':null},
+        submitted:a.submitted||false
+      };
+    } else {
+      if((a.itemTotal||0) > (merged[key].itemTotal||0)) merged[key].itemTotal=a.itemTotal||0;
+      if(a.submitted) merged[key].submitted=true;
+      if(a.school && !merged[key].school) merged[key].school=a.school;
+    }
+    // adminScores 병합 — 문자열 키로 통일
+    ['1','2','3'].forEach(n=>{
+      const v = a.adminScores?.[n] ?? a.adminScores?.[Number(n)];  // 숫자키도 안전하게 읽기
+      if(v!=null) merged[key].adminScores[n]=v;
+    });
+  });
+
+  const ranked=Object.values(merged).map(a=>{
+    const s1=getAS(a.adminScores,'1')||0;
+    const s2=getAS(a.adminScores,'2')||0;
+    const s3=getAS(a.adminScores,'3')||0;
+    const adminTotal=Math.round((s1+s2+s3)*100)/100;
+    const finalScore=Math.round(((a.itemTotal||0)+adminTotal)*100)/100;
+    return{...a,s1,s2,s3,adminTotal,finalScore};
+  }).sort((a,b)=>b.finalScore-a.finalScore);
+
+  const medals=['🥇','🥈','🥉'];
+  w.innerHTML=`<div style="overflow-x:auto"><table>
+    <thead><tr><th>순위</th><th>이름</th><th>학교</th><th>항목점수</th><th>관리자1</th><th>관리자2</th><th>관리자3</th><th>심사합계</th><th>최종점수</th><th>배정국가</th><th>지원서</th></tr></thead>
+    <tbody>${ranked.map((a,i)=>`<tr>
+      <td style="font-size:1.1rem;font-weight:700">${medals[i]||i+1+'위'}</td>
+      <td><strong>${a.name}</strong></td>
+      <td style="font-size:.82rem;color:var(--muted)">${a.school}</td>
+      <td>${a.itemTotal||0}점</td>
+      <td>${a.s1?a.s1+'점':'<span style="color:var(--muted)">-</span>'}</td>
+      <td>${a.s2?a.s2+'점':'<span style="color:var(--muted)">-</span>'}</td>
+      <td>${a.s3?a.s3+'점':'<span style="color:var(--muted)">-</span>'}</td>
+      <td>${a.adminTotal}점</td>
+      <td><strong style="font-size:1rem;color:var(--teal)">${a.finalScore}점</strong></td>
+      <td>${a.assignedCountry&&a.assignedCountry!=='미배정'
+            ?`<span class="badge badge-teal">${a.assignedCountry}</span>`
+            :a.assignedCountry==='미배정'
+            ?`<span class="badge badge-orange">미배정</span>`
+            :'<span style="color:var(--muted);font-size:.82rem">미실행</span>'}</td>
+      <td>${a.submitted?'<span class="badge badge-green">제출</span>':'<span class="badge" style="background:#f5f5f0;color:var(--muted)">미제출</span>'}</td>
+    </tr>`).join('')}
+    </tbody></table></div>`;
+}
+
+// ── 지원자 페이지 ──
+function buildChoiceOptions(savedChoices){
+  // 메모리 배열 우선, 없으면 localStorage에서 읽기
+  const ctrs = countries.length
+    ? countries
+    : JSON.parse(localStorage.getItem('mm_countries') || '[]');
+
+  for(let i=1;i<=4;i++){
+    const sel = document.getElementById(`choice-${i}`);
+    if(!sel) continue;
+    if(!ctrs.length){
+      sel.innerHTML = `<option value="">-- 관리자가 아직 국가를 등록하지 않았어요 --</option>`;
+      sel.disabled = true;
+    } else {
+      sel.disabled = false;
+      sel.innerHTML = `<option value="">선택 안 함</option>`
+        + ctrs.map(c => `<option value="${c.name}">${c.name} (TO: ${c.to}명)</option>`).join('');
+      if(savedChoices && savedChoices[i-1]) sel.value = savedChoices[i-1];
+    }
+  }
+}
+function syncChoiceOptions(){
+  // 이미 선택된 값 중복 방지 (같은 국가 두 번 선택 불가)
+  const vals=[1,2,3,4].map(i=>document.getElementById(`choice-${i}`)?.value||'');
+  for(let i=1;i<=4;i++){
+    const sel=document.getElementById(`choice-${i}`);
+    if(!sel) continue;
+    const cur=sel.value;
+    Array.from(sel.options).forEach(opt=>{
+      if(opt.value==='') return;
+      const usedElsewhere=vals.some((v,idx)=>v===opt.value&&idx!==(i-1));
+      opt.disabled=usedElsewhere;
+    });
+    // 혹시 현재 선택값이 disabled됐으면 해제
+    if(sel.options[sel.selectedIndex]?.disabled) sel.value='';
+  }
+}
+function showApplicantPage(){
+  // 최신 국가 데이터 다시 로드 (관리자가 방금 등록했을 수도 있으니)
+  countries  = JSON.parse(localStorage.getItem('mm_countries')  || '[]');
+  applicants = JSON.parse(localStorage.getItem('mm_applicants') || '[]');
+
+  document.getElementById('app-form-name').value='';
+  document.getElementById('app-form-school').value='';
+  document.getElementById('app-form-motivation').value='';
+  updateCharCount();
+  buildChoiceOptions([]);
+  syncChoiceOptions();
+  document.getElementById('app-form-section').style.display='block';
+  document.getElementById('app-submitted-section').style.display='none';
+  showPage('page-applicant');
+}
+function updateCharCount(){
+  document.getElementById('char-count').textContent=
+    document.getElementById('app-form-motivation').value.length;
+}
+function saveDraft(){
+  const name=document.getElementById('app-form-name').value.trim();
+  const school=document.getElementById('app-form-school').value;
+  const motivation=document.getElementById('app-form-motivation').value;
+  const choices=[1,2,3,4].map(i=>document.getElementById(`choice-${i}`)?.value||'').filter(v=>v);
+  if(!name) return alert('이름을 먼저 입력해주세요.');
+  // 이름별로 각자 임시저장 (키를 이름으로 구분)
+  localStorage.setItem('mm_draft_'+name, JSON.stringify({name,school,motivation,choices,submitted:false}));
+  const msg=document.getElementById('draft-msg');
+  msg.style.display='block';
+  setTimeout(()=>msg.style.display='none',2000);
+}
+function loadDraft(){
+  const name=document.getElementById('app-form-name').value.trim();
+  if(!name) return alert('이름을 입력하면 임시저장된 내용을 불러올 수 있어요.');
+  // 이미 제출했는지 확인
+  const submitted=applicants.find(x=>x.name===name&&x.submitted);
+  if(submitted){
+    alert('이미 제출 완료한 지원서가 있어요.');
+    showSubmittedView({name:submitted.name,school:submitted.school,motivation:submitted.motivation,choices:submitted.choices||[]});
+    return;
+  }
+  const draft=JSON.parse(localStorage.getItem('mm_draft_'+name)||'null');
+  if(!draft){ return alert('임시저장된 내용이 없어요.'); }
+  document.getElementById('app-form-name').value=draft.name||'';
+  document.getElementById('app-form-school').value=draft.school||'';
+  document.getElementById('app-form-motivation').value=draft.motivation||'';
+  updateCharCount();
+  buildChoiceOptions(draft.choices||[]);
+  syncChoiceOptions();
+  alert('✅ 임시저장 내용을 불러왔어요!');
+}
+function submitApplication(){
+  const name=document.getElementById('app-form-name').value.trim();
+  const school=document.getElementById('app-form-school').value;
+  const motivation=document.getElementById('app-form-motivation').value.trim();
+  const choices=[1,2,3,4].map(i=>document.getElementById(`choice-${i}`)?.value||'').filter(v=>v);
+  if(!name) return alert('이름을 입력해주세요.');
+  if(!school) return alert('학교를 선택해주세요.');
+  if(!motivation) return alert('지원 동기를 작성해주세요.');
+  if(!choices.length) return alert('1지망 국가를 선택해주세요.');
+  if(!confirm('제출하시겠어요? 제출 후에는 수정이 불가능합니다.')) return;
+
+  let a=applicants.find(x=>x.name===name&&x.school===school)
+     ||applicants.find(x=>x.name===name);
+  if(!a){
+    a={id:Date.now(),name,school,scoreItems:[],itemTotal:0,motivation:'',submitted:false,adminScores:{'1':null,'2':null,'3':null},choices:[]};
+    applicants.push(a);
+  }
+  if(!a.school&&school) a.school=school;
+  a.motivation=motivation;
+  a.choices=choices;
+  a.submitted=true;
+  save();
+  localStorage.setItem('mm_draft',JSON.stringify({name,school,motivation,choices,submitted:true}));
+  showSubmittedView({name,school,motivation,choices});
+}
+function showSubmittedView(data){
+  document.getElementById('app-form-section').style.display='none';
+  document.getElementById('app-submitted-section').style.display='block';
+  const choiceLabels=['1지망','2지망','3지망','4지망'];
+  document.getElementById('submitted-preview').innerHTML=`
+    <p style="margin-bottom:8px"><span style="font-size:.78rem;color:var(--muted);text-transform:uppercase;letter-spacing:.4px">이름</span><br><strong>${data.name}</strong></p>
+    <p style="margin-bottom:16px"><span style="font-size:.78rem;color:var(--muted);text-transform:uppercase;letter-spacing:.4px">학교</span><br><strong>${data.school}</strong></p>
+    ${(data.choices||[]).length?`<p style="margin-bottom:16px"><span style="font-size:.78rem;color:var(--muted);text-transform:uppercase;letter-spacing:.4px">희망 국가</span><br>
+      ${(data.choices||[]).map((c,i)=>`<span class="badge badge-teal" style="margin:4px 4px 0 0">${choiceLabels[i]}: ${c}</span>`).join('')}
+    </p>`:''}
+    <div style="font-size:.78rem;color:var(--muted);margin-bottom:8px;font-weight:600;text-transform:uppercase;letter-spacing:.4px">지원 동기</div>
+    <div class="motivation-box">${data.motivation}</div>`;
+}
+</script>
+</body>
+</html>
